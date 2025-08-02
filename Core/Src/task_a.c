@@ -28,40 +28,49 @@
   */
 void StartTask_A(void *argument)
 {
-    uint32_t current_buffer = 1;  // Start with buffer 1
+    uint32_t current_buffer = 2;  // Start with buffer 1
 
-    /* Start first ADC conversion with buffer 1 */
-    HAL_ADC_Start_DMA(&hadc1, &adc_buffer_1, ADC_BUFFER_SIZE);
+
 
     /* Infinite loop */
     for(;;)
     {
+        /* Start first ADC conversion with buffer 1 */
+        /* Switch buffers and start next conversion */
+        if (current_buffer == 1)
+        {
+            current_buffer = 2;
+            HAL_ADC_Start_DMA(&hadc1, &adc_buffer_2, ADC_BUFFER_SIZE);
+        }
+        else
+        {
+            current_buffer = 1;
+            HAL_ADC_Start_DMA(&hadc1, &adc_buffer_1, ADC_BUFFER_SIZE);
+        }
+
         /* Wait for notification from ADC completion callback */
         if (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) == pdTRUE)
         {
             /*GPIO Logic_ch1 on*/
             HAL_GPIO_WritePin(Logic_ch1_GPIO_Port, Logic_ch1_Pin, GPIO_PIN_SET);
 
-            // if(current_buffer == 1){printf("Task A: buffer_1 = %d\n", adc_buffer_1);}
-            // else{printf("Task A: buffer_2 = %d\n", adc_buffer_2);}
-
-            /* Send current buffer number to Task B */
-            xTaskNotify(TaskB_Handle, current_buffer, eSetValueWithOverwrite);
-
-            /* add a 100ms delay*/
-            //vTaskDelay(pdMS_TO_TICKS(100));
-
-            /* Switch buffers and start next conversion */
-            if (current_buffer == 1)
+            /* peek xDataQueue if there's no new value , block Starttask_A forever*/
+            while (uxQueueMessagesWaiting(xDataQueue) > 0)
             {
-                current_buffer = 2;
-                HAL_ADC_Start_DMA(&hadc1, &adc_buffer_2, ADC_BUFFER_SIZE);
+                vTaskDelay(pdMS_TO_TICKS(50));
             }
-            else
+
+            /* check mutex if it's available please take it, but if not, block Starttask_A forever*/
+            if (xSemaphoreTake(xAdcMutex, portMAX_DELAY) != pdPASS)
             {
-                current_buffer = 1;
-                HAL_ADC_Start_DMA(&hadc1, &adc_buffer_1, ADC_BUFFER_SIZE);
+                printf("Task A: Mutex not available\n");
             }
+
+            /* send xDataQueue to Task B */
+            xQueueSend(xDataQueue, &current_buffer, portMAX_DELAY);
+
+            /* release mutex*/
+            xSemaphoreGive(xAdcMutex);
 
             /*GPIO Logic_ch1 off*/
             HAL_GPIO_WritePin(Logic_ch1_GPIO_Port, Logic_ch1_Pin, GPIO_PIN_RESET);

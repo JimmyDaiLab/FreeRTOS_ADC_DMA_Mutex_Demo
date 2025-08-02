@@ -29,6 +29,7 @@
 #include "adc.h"
 #include "task_a.h"
 #include "task_b.h"
+#include "semphr.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -50,6 +51,13 @@
 /* Task Handles */
 TaskHandle_t TaskA_Handle = NULL;  /* Single definition of TaskA_Handle */
 TaskHandle_t TaskB_Handle = NULL;  /* Single definition of TaskB_Handle */
+
+/* Queue Handles */
+QueueHandle_t xDataQueue = NULL; // USER CODE: Global queue handle
+
+/* Mutex Handles */
+SemaphoreHandle_t xAdcMutex = NULL; // USER CODE: Global mutex handle
+
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -74,6 +82,10 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
+  xAdcMutex = xSemaphoreCreateMutex(); // USER CODE: Create mutex
+  if (xAdcMutex == NULL) {
+      Error_Handler();
+  }
   /* USER CODE END RTOS_MUTEX */
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
@@ -86,6 +98,10 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
+  xDataQueue = xQueueCreate(10, sizeof(uint32_t)); // USER CODE: Create queue for uint32_t, length 10
+  if (xDataQueue == NULL) {
+      Error_Handler();
+  }
   /* USER CODE END RTOS_QUEUES */
 
   /* Create Task A */
@@ -94,7 +110,7 @@ void MX_FREERTOS_Init(void) {
                   "Task_A",                       /* Task name */
                   128 * 4,                        /* Stack size (in words) */
                   NULL,                           /* Task parameters */
-                  tskIDLE_PRIORITY + 1,           /* Task priority */
+                  tskIDLE_PRIORITY + 2,           /* Task priority */
                   &TaskA_Handle);                 /* Task handle */
 
   if (xReturned != pdPASS) {
@@ -108,7 +124,7 @@ void MX_FREERTOS_Init(void) {
                   "Task_B",                       /* Task name */
                   128 * 4,                        /* Stack size (in words) */
                   NULL,                           /* Task parameters */
-                  tskIDLE_PRIORITY + 2,           /* Task priority */
+                  tskIDLE_PRIORITY + 1,           /* Task priority */
                   &TaskB_Handle);                 /* Task handle */
 
   if (xReturned != pdPASS) {

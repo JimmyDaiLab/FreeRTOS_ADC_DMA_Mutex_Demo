@@ -18,6 +18,11 @@ extern "C" {
 #include "main.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "queue.h"
+#include "semphr.h"
+
+extern QueueHandle_t xDataQueue; // USER CODE: Extern for global queue
+extern SemaphoreHandle_t xAdcMutex; // USER CODE: Extern for global mutex
 
 /* Exported types ------------------------------------------------------------*/
 extern TaskHandle_t TaskB_Handle;  // Using FreeRTOS native task handle type
@@ -29,4 +34,4 @@ void StartTask_B(void *argument);
 }
 #endif
 
-#endif /* __TASK_B_H__ */ 
+#endif /* __TASK_B_H__ */
