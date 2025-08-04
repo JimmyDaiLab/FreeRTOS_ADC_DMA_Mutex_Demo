@@ -9,7 +9,7 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "task_b.h"
-#include "adc.h"
+#include "main.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* Private typedef -----------------------------------------------------------*/
@@ -26,35 +26,30 @@
   * @param  argument: Not used
   * @retval None
   */
-void StartTask_B(void *argument)
+void StartTask_B(void* parm)
 {
-    uint32_t notification_value;
-    uint32_t adc_value;
+	uint32_t adc_evt_mask = 0;
+	while (1) {
+		/* 1. wait any data finish, not clear PRODUCED (0) | PRODUCED (1) */
+		xTaskNotifyWait(0x0, 0x0, &adc_evt_mask, portMAX_DELAY);
 
-    /* Infinite loop */
-    for(;;)
-    {
-        /* Wait for notification from Task A */
-        if (xTaskNotifyWait(0, 0xFFFFFFFF, &notification_value, portMAX_DELAY) == pdTRUE)
-        {
-            /*GPIO Logic_ch2 on*/
-            HAL_GPIO_WritePin(Logic_ch2_GPIO_Port, Logic_ch2_Pin, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(Logic_ch2_GPIO_Port, Logic_ch2_Pin, GPIO_PIN_SET);
 
-            /* Read from the appropriate buffer */
-            if (notification_value == 1)
-            {
-                adc_value = adc_buffer_1;
-                printf("Task B: Buffer 1 = %lu\n", adc_value);
-            }
-            else if (notification_value == 2)
-            {
-                adc_value = adc_buffer_2;
-                printf("Task B: Buffer 2 = %lu\n", adc_value);
-            }
-            // printf("------------------------------------\n");
+		/* 2. get mutex and log data*/
+		for (int i = 0; i < 2; i++) {
+			if (adc_evt_mask & PRODUCED(i)) {
+				/* 2.1 take mutex, and set consuming bit */
+				xSemaphoreTake(g_xMutex, portMAX_DELAY);
+				xTaskNotify(TaskA_Handle, CONSUMING(i), eSetBits);
+				/* 2.2 consuming data */
+				printf("buffer %d, adc code is %d\n", i, pdata[i]);
 
-            /*GPIO Logic_ch2 off*/
-            HAL_GPIO_WritePin(Logic_ch2_GPIO_Port, Logic_ch2_Pin, GPIO_PIN_RESET);
-        }
-    }
+				/* 2.3 after consumed done, clear produced bit */
+				ulTaskNotifyValueClear(NULL, PRODUCED(i));
+				xSemaphoreGive(g_xMutex);
+			}
+		}
+		//elog_flush();
+        HAL_GPIO_WritePin(Logic_ch2_GPIO_Port, Logic_ch2_Pin, GPIO_PIN_RESET);
+	}
 }

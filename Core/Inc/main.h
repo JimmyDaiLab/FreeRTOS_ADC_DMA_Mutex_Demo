@@ -31,7 +31,14 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
+#include "adc.h"
+#include "task_a.h"
+#include "task_b.h"
+#include "event_groups.h"
+#include "semphr.h"
+#include "stdio.h"
+#include <stdlib.h>
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
@@ -54,6 +61,8 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
 
+extern uint32_t* pdata;
+extern SemaphoreHandle_t g_xMutex;
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
@@ -66,6 +75,10 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
+#define BIT(x) (1<<(x))
+#define PRODUCED(x) BIT(x)
+#define CONSUMING(x) BIT(x)
+#define BIT_DMA BIT(8)
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
