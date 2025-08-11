@@ -19,6 +19,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "adc.h"
+#include "main.h"
 
 /* USER CODE BEGIN 0 */
 uint32_t adc_buffer_1;
@@ -26,21 +27,15 @@ uint32_t adc_buffer_2;
 
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 {
-    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+  BaseType_t xHigherPriorityTaskWoken = pdFALSE, xResult;
 
-    /*GPIO Logic_ch0 on*/
-    HAL_GPIO_WritePin(Logic_ch0_GPIO_Port, Logic_ch0_Pin, GPIO_PIN_SET);
-
-    if (hadc->Instance == ADC1)
-    {
-        /* Send notification to Task A from ISR */
-        vTaskNotifyGiveFromISR(TaskA_Handle, &xHigherPriorityTaskWoken);
-
-        /* If xHigherPriorityTaskWoken is pdTRUE, then a context switch should be performed */
-        portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-    }
-
-    HAL_GPIO_WritePin(Logic_ch0_GPIO_Port, Logic_ch0_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(Logic_ch0_GPIO_Port, Logic_ch0_Pin, GPIO_PIN_SET);
+  xResult = xTaskNotifyFromISR(TaskA_Handle, BIT_DMA, eSetBits, &xHigherPriorityTaskWoken);
+  if (xResult == pdPASS)
+  {
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+  }
+  HAL_GPIO_WritePin(Logic_ch0_GPIO_Port, Logic_ch0_Pin, GPIO_PIN_RESET);
 }
 /* USER CODE END 0 */
 

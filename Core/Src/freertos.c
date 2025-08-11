@@ -26,9 +26,6 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "adc.h"
-#include "task_a.h"
-#include "task_b.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -54,6 +51,7 @@ TaskHandle_t TaskB_Handle = NULL;  /* Single definition of TaskB_Handle */
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
 
+SemaphoreHandle_t g_xMutex;
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
@@ -74,6 +72,10 @@ void MX_FREERTOS_Init(void) {
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
+  g_xMutex = xSemaphoreCreateMutex();
+	if (g_xMutex == NULL) {
+		printf("create g_xMutex faild\n");
+	}
   /* USER CODE END RTOS_MUTEX */
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
